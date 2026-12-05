@@ -96,10 +96,10 @@
 
     <div class="card" style="border-color: rgba(250, 204, 21, 0.35);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h2 style="margin:0; color:#facc15;">🏆 BXH Nạp Tuần</h2>
+        <h2 style="margin:0; color:#facc15;">🏆 BXH Nạp Tuần & CTV</h2>
         <span id="bxhResetInfo" class="sub-text">Reset mỗi 7 ngày</span>
       </div>
-      <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có ai nạp trong tuần này.</div>
+      <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có CTV hoặc người nạp trong tuần này.</div>
     </div>    <div class="card">
       <h2>🛒 Mua Key (Khách Thường)</h2>
       <div id="pkgGridNormal" class="pkg-grid">Chưa có gói key thường nào.</div>
@@ -140,12 +140,15 @@
     </div>
 
     <div id="nakanPanel" class="card" style="display:none; border-color:#38bdf8;">
-      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): Cộng Số Dư, CTV & Kho Key</h2>
+      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): Số Dư, CTV & Kho Key</h2>
 
-      <h3 id="secAddBalance" style="color:#22c55e;">1. Cộng số dư & Cập nhật BXH</h3>
-      <input id="targetAccInput" type="text" placeholder="Tên tài khoản cần cộng số dư (VD: khach1)..." />
+      <h3 id="secAddBalance" style="color:#22c55e;">1. Cộng hoặc Xóa số dư</h3>
+      <input id="targetAccInput" type="text" placeholder="Tên tài khoản cần xử lý (VD: khach1)..." />
       <input id="addMoneyInput" type="number" step="1" placeholder="Số tiền cộng (VD: 20000)..." />
-      <button class="green" onclick="adminAddMoney()">+ Cộng Số Dư</button>
+      <div style="display:flex; gap:8px;">
+        <button class="green" style="margin:0; flex:1;" onclick="adminAddMoney()">+ Cộng Số Dư</button>
+        <button class="red" style="margin:0; flex:1;" onclick="adminClearMoney()">Xóa Số Dư (0đ)</button>
+      </div>
       <div id="moneyFeedback" class="err"></div>
 
       <h3 style="color:#facc15; margin-top:14px;">2. Quản lý Cộng Tác Viên (CTV) & BXH</h3>
@@ -614,8 +617,8 @@
     if (!firebaseReady || !db || !isNakan()) return;
     const rawTarget = document.getElementById("targetAccInput").value.trim();
     const amount = Number(document.getElementById("addMoneyInput").value);
-    if (!rawTarget || !Number.isFinite(amount) || amount <= 0) {
-      return showBox("moneyFeedback", "Nhập tài khoản và số tiền cộng lớn hơn 0.", false);
+    if (!rawTarget || !Number.isFinite(amount) || amount === 0) {
+      return showBox("moneyFeedback", "Nhập tài khoản và số tiền hợp lệ.", false);
     }
 
     try {
@@ -626,16 +629,36 @@
 
       const res = await db.ref("nakan_shop_v2/users/" + k).transaction((u) => {
         const cur = u || { username: targetUser.username, balance: 0, weeklyDeposit: 0 };
-        cur.balance = Number(cur.balance || 0) + amount;
-        cur.weeklyDeposit = Number(cur.weeklyDeposit || 0) + amount;
+        cur.balance = Math.max(0, Number(cur.balance || 0) + amount);
+        cur.weeklyDeposit = Math.max(0, Number(cur.weeklyDeposit || 0) + amount);
         return cur;
       });
 
-      const newBal = res.snapshot ? Number((res.snapshot.val() || {}).balance || 0) : (oldBal + amount);
+      const newBal = res.snapshot ? Number((res.snapshot.val() || {}).balance || 0) : Math.max(0, oldBal + amount);
       document.getElementById("addMoneyInput").value = "";
-      showBox("moneyFeedback", "Đã cộng cho " + targetUser.username + ": " + oldBal.toLocaleString("vi-VN") + "đ -> " + newBal.toLocaleString("vi-VN") + "đ (Đã lên BXH)", true);
+      showBox("moneyFeedback", "Đã cập nhật " + targetUser.username + ": " + oldBal.toLocaleString("vi-VN") + "đ -> " + newBal.toLocaleString("vi-VN") + "đ", true);
     } catch (e) {
       showBox("moneyFeedback", "Lỗi cộng số dư: " + formatFirebaseError(e), false);
+    }
+  }
+
+  async function adminClearMoney() {
+    if (!firebaseReady || !db || !isNakan()) return;
+    const rawTarget = document.getElementById("targetAccInput").value.trim();
+    if (!rawTarget) return showBox("moneyFeedback", "Nhập tài khoản cần xóa số dư.", false);
+
+    try {
+      const targetUser = await ensureTargetUser(rawTarget);
+      if (!confirm('Xóa số dư (và điểm nạp tuần) của "' + targetUser.username + '" về 0đ?')) return;
+
+      const k = normKey(rawTarget);
+      await db.ref().update({
+        ["nakan_shop_v2/users/" + k + "/balance"]: 0,
+        ["nakan_shop_v2/users/" + k + "/weeklyDeposit"]: 0
+      });
+      showBox("moneyFeedback", "Đã xóa số dư của " + targetUser.username + " về 0đ.", true);
+    } catch (e) {
+      showBox("moneyFeedback", "Lỗi xóa số dư: " + formatFirebaseError(e), false);
     }
   }
 
@@ -648,7 +671,7 @@
       const k = normKey(rawTarget);
       await db.ref("nakan_shop_v2/users/" + k + "/isCtv").set(Boolean(enable));
       document.getElementById("ctvAccInput").value = "";
-      showBox("ctvFeedback", enable ? ("Đã thêm " + targetUser.username + " làm CTV!") : ("Đã gỡ quyền CTV của " + targetUser.username + "."), true);
+      showBox("ctvFeedback", enable ? ("Đã thêm " + targetUser.username + " làm CTV (đã hiện trên BXH)!") : ("Đã gỡ quyền CTV của " + targetUser.username + "."), true);
     } catch (e) {
       showBox("ctvFeedback", "Lỗi cập nhật CTV: " + formatFirebaseError(e), false);
     }
@@ -656,7 +679,7 @@
 
   async function adminManualResetBxh() {
     if (!firebaseReady || !db || !isNakan()) return;
-    if (!confirm("Reset toàn bộ BXH nạp tuần về 0 ngay bây giờ?")) return;
+    if (!confirm("Reset toàn bộ số tiền nạp tuần trên BXH về 0đ ngay bây giờ?")) return;
     try {
       const updates = { "nakan_shop_v2/bxhMeta/weekStart": Date.now() };
       Object.keys(state.usersMap || {}).forEach((k) => {
@@ -685,11 +708,16 @@
     }
 
     const ranked = Object.values(state.usersMap || {})
-      .filter((u) => Number(u && u.weeklyDeposit) > 0)
-      .sort((a, b) => Number(b.weeklyDeposit || 0) - Number(a.weeklyDeposit || 0));
+      .filter((u) => u && (u.isCtv === true || Number(u.weeklyDeposit || 0) > 0))
+      .sort((a, b) => {
+        const diff = Number(b.weeklyDeposit || 0) - Number(a.weeklyDeposit || 0);
+        if (diff !== 0) return diff;
+        if (Boolean(b.isCtv) !== Boolean(a.isCtv)) return b.isCtv ? 1 : -1;
+        return String(a.username || "").localeCompare(String(b.username || ""));
+      });
 
     if (ranked.length === 0) {
-      listEl.innerHTML = "Chưa có ai nạp số dư trong tuần này.";
+      listEl.innerHTML = "Chưa có CTV hoặc người nạp số dư trong tuần này.";
       return;
     }
 
@@ -697,13 +725,14 @@
       const rank = idx + 1;
       const rankCls = rank <= 3 ? ("rank-" + rank) : "";
       const roleTag = u.isCtv ? '<span class="badge badge-ctv">CTV</span>' : "";
+      const dep = Number(u.weeklyDeposit || 0);
       return `
         <div class="bxh-row">
           <div style="display:flex; align-items:center;">
             <span class="bxh-rank ${rankCls}">#${rank}</span>
             <b>${escapeHtml(u.username)}</b>${roleTag}
           </div>
-          <span style="color:#22c55e; font-weight:800;">+${Number(u.weeklyDeposit).toLocaleString("vi-VN")}đ</span>
+          <span style="color:#22c55e; font-weight:800;">+${dep.toLocaleString("vi-VN")}đ</span>
         </div>
       `;
     }).join("");
