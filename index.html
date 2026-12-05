@@ -24,6 +24,7 @@
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .balance-box { font-size: 18px; font-weight: 800; color: #22c55e; }
     .sub-text { font-size: 12px; color: #94a3b8; }
+    .plus-bal-btn { display: inline-block; width: auto; margin: 0 0 0 8px; padding: 4px 10px; font-size: 12px; border-radius: 8px; background: #16a34a; color: #fff; font-weight: 700; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-left: 6px; }
     .badge-admin { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
@@ -86,6 +87,7 @@
           <div id="userLabel" style="font-weight:700; font-size:15px;">Tài khoản</div>
           <div class="sub-text">
             Số dư: <span id="balanceText" class="balance-box">0đ</span>
+            <button id="plusBalBtn" class="plus-bal-btn" style="display:none;" onclick="focusAddMoney()">+ số dư</button>
           </div>
         </div>
         <button class="dark" style="width:auto; margin:0; padding:8px 12px;" onclick="logoutUser()">Đăng xuất</button>
@@ -138,9 +140,15 @@
     </div>
 
     <div id="nakanPanel" class="card" style="display:none; border-color:#38bdf8;">
-      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): CTV, Gói/Kho Key & BXH</h2>
+      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): Cộng Số Dư, CTV & Kho Key</h2>
 
-      <h3 style="color:#facc15;">1. Quản lý Cộng Tác Viên (CTV) & BXH</h3>
+      <h3 id="secAddBalance" style="color:#22c55e;">1. Cộng số dư & Cập nhật BXH</h3>
+      <input id="targetAccInput" type="text" placeholder="Tên tài khoản cần cộng số dư (VD: khach1)..." />
+      <input id="addMoneyInput" type="number" step="1" placeholder="Số tiền cộng (VD: 20000)..." />
+      <button class="green" onclick="adminAddMoney()">+ Cộng Số Dư</button>
+      <div id="moneyFeedback" class="err"></div>
+
+      <h3 style="color:#facc15; margin-top:14px;">2. Quản lý Cộng Tác Viên (CTV) & BXH</h3>
       <input id="ctvAccInput" type="text" placeholder="Nhập tên tài khoản cần cấp/gỡ CTV..." />
       <div style="display:flex; gap:8px;">
         <button class="gold" style="margin:0; flex:1;" onclick="adminSetCtv(true)">+ Thêm CTV</button>
@@ -148,7 +156,7 @@
       </div>
       <button class="dark" style="margin-top:6px;" onclick="adminManualResetBxh()">🔄 Reset BXH Tuần Ngay Bây Giờ</button>
       <div id="ctvFeedback" class="err"></div>
-      <div id="adminCtvList" class="sub-text" style="margin-top:8px;">Chưa có CTV nào.</div>      <h3 style="margin-top:14px;">2. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
+      <div id="adminCtvList" class="sub-text" style="margin-top:8px;">Chưa có CTV nào.</div>      <h3 style="margin-top:14px;">3. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <input id="newPkgName" type="text" placeholder="Tên gói mới (VD: 1 Ngày)" style="margin:0; flex:2; min-width:130px;" />
         <input id="newPkgPrice" type="number" placeholder="Giá (VD: 5000)" style="margin:0; flex:1; min-width:100px;" />
@@ -285,16 +293,18 @@
     }
   }
 
+  function focusAddMoney() {
+    if (!isNakan()) return;
+    const sec = document.getElementById("secAddBalance");
+    if (sec) sec.scrollIntoView({ behavior: "smooth" });
+    const inp = document.getElementById("targetAccInput");
+    if (inp) inp.focus();
+  }
+
   function saveLocalBoughtKey(buyer, productName, price, keyCode) {
     try {
       const list = JSON.parse(localStorage.getItem(LOCAL_KEYS_STORAGE) || "[]");
-      list.unshift({
-        buyer: normKey(buyer),
-        productName,
-        price,
-        keyCode,
-        createdAt: Date.now()
-      });
+      list.unshift({ buyer: normKey(buyer), productName, price, keyCode, createdAt: Date.now() });
       localStorage.setItem(LOCAL_KEYS_STORAGE, JSON.stringify(list.slice(0, 30)));
     } catch (e) {}
   }
@@ -346,6 +356,7 @@
 
       labelEl.innerHTML = escapeHtml(state.currentUsername) + badgeHtml;
       document.getElementById("balanceText").textContent = getBalance().toLocaleString("vi-VN") + "đ";
+      document.getElementById("plusBalBtn").style.display = isNakan() ? "inline-block" : "none";
       document.getElementById("nakanPanel").style.display = isNakan() ? "block" : "none";
       if (window.renderShopUI) window.renderShopUI();
     });
@@ -596,6 +607,35 @@
       openKeyModal(title, keyStr);
     } catch (e) {
       showBox("buyFeedback", "Lỗi mua key: " + formatFirebaseError(e), false);
+    }
+  }
+
+  async function adminAddMoney() {
+    if (!firebaseReady || !db || !isNakan()) return;
+    const rawTarget = document.getElementById("targetAccInput").value.trim();
+    const amount = Number(document.getElementById("addMoneyInput").value);
+    if (!rawTarget || !Number.isFinite(amount) || amount <= 0) {
+      return showBox("moneyFeedback", "Nhập tài khoản và số tiền cộng lớn hơn 0.", false);
+    }
+
+    try {
+      await checkAndAutoResetBxh();
+      const targetUser = await ensureTargetUser(rawTarget);
+      const k = normKey(rawTarget);
+      const oldBal = Number(targetUser.balance || 0);
+
+      const res = await db.ref("nakan_shop_v2/users/" + k).transaction((u) => {
+        const cur = u || { username: targetUser.username, balance: 0, weeklyDeposit: 0 };
+        cur.balance = Number(cur.balance || 0) + amount;
+        cur.weeklyDeposit = Number(cur.weeklyDeposit || 0) + amount;
+        return cur;
+      });
+
+      const newBal = res.snapshot ? Number((res.snapshot.val() || {}).balance || 0) : (oldBal + amount);
+      document.getElementById("addMoneyInput").value = "";
+      showBox("moneyFeedback", "Đã cộng cho " + targetUser.username + ": " + oldBal.toLocaleString("vi-VN") + "đ -> " + newBal.toLocaleString("vi-VN") + "đ (Đã lên BXH)", true);
+    } catch (e) {
+      showBox("moneyFeedback", "Lỗi cộng số dư: " + formatFirebaseError(e), false);
     }
   }
 
