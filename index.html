@@ -18,6 +18,7 @@
     button.green { background: #16a34a; }
     button.pink { background: #e11d48; }
     button.red { background: #dc2626; }
+    button.gold { background: #d97706; }
     button.dark { background: #1e2433; border: 1px solid #2e364d; color: #e2e8f0; }
 
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -25,14 +26,26 @@
     .sub-text { font-size: 12px; color: #94a3b8; }
     .plus-bal-btn { display: inline-block; width: auto; margin: 0 0 0 8px; padding: 4px 10px; font-size: 12px; border-radius: 8px; background: #16a34a; color: #fff; font-weight: 700; }
 
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-left: 6px; }
+    .badge-admin { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+    .badge-ctv { background: rgba(250, 204, 21, 0.2); color: #facc15; border: 1px solid #facc15; }
+
     .pkg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
-    .pkg-tile { background: #191e2c; border: 1.5px solid #2a3146; border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; }
+    .pkg-tile { background: #191e2c; border: 1.5px solid #2a3146; border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; position: relative; }
     .pkg-tile.selected { background: rgba(225, 29, 72, 0.16); border-color: #fb7185; }
+    .pkg-tile.ctv-tile { border-color: rgba(250, 204, 21, 0.45); }
+    .pkg-tile.ctv-tile.selected { background: rgba(250, 204, 21, 0.14); border-color: #facc15; }
+    .pkg-tile.locked { opacity: 0.48; cursor: not-allowed; }
     .pkg-name { font-weight: 700; font-size: 13.5px; }
     .pkg-price { color: #fb7185; font-weight: 800; font-size: 13.5px; margin-top: 4px; }
+    .ctv-tile .pkg-price { color: #facc15; }
     .pkg-stock { color: #94a3b8; font-size: 11.5px; margin-top: 2px; }
 
-    .msg { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
+    .bxh-row { display: flex; justify-content: space-between; align-items: center; background: #0c0f17; border: 1px solid #22283a; border-radius: 10px; padding: 9px 12px; margin-top: 7px; }
+    .bxh-rank { font-weight: 900; width: 28px; text-align: center; border-radius: 6px; padding: 2px 0; font-size: 12px; background: #1e2433; color: #cbd5e1; margin-right: 8px; }
+    .rank-1 { background: #facc15; color: #090b10; }
+    .rank-2 { background: #cbd5e1; color: #090b10; }
+    .rank-3 { background: #d97706; color: #fff; }    .msg { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
     .err { padding: 10px; border-radius: 10px; background: #7f1d1d; color: #fee2e2; margin-top: 8px; display: none; font-size: 13px; word-break: break-word; }
     .item { background: #0c0f17; border: 1px solid #22283a; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
     .key-box { background: #06080d; border: 1px dashed #22c55e; border-radius: 8px; padding: 10px; color: #4ade80; font-family: monospace; font-weight: 700; white-space: pre-line; word-break: break-all; margin-top: 8px; font-size: 13px; }
@@ -81,9 +94,24 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>🛒 Mua Key</h2>
-      <div id="pkgGrid" class="pkg-grid">Chưa có gói key nào.</div>
+    <div class="card" style="border-color: rgba(250, 204, 21, 0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 style="margin:0; color:#facc15;">🏆 BXH Nạp Tuần</h2>
+        <span id="bxhResetInfo" class="sub-text">Reset mỗi 7 ngày</span>
+      </div>
+      <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có ai nạp trong tuần này.</div>
+    </div>    <div class="card">
+      <h2>🛒 Mua Key (Khách Thường)</h2>
+      <div id="pkgGridNormal" class="pkg-grid">Chưa có gói key thường nào.</div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid #22283a;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0; color:#facc15;">👑 Khu Mua Key Dành Riêng Cho CTV</h2>
+          <span id="ctvAccessTag" class="sub-text">Chỉ CTV mới mua được</span>
+        </div>
+        <div id="pkgGridCtv" class="pkg-grid">Chưa có gói CTV nào.</div>
+      </div>
+
       <div class="sub-text">Số lượng mua:</div>
       <input id="buyQtyInput" type="number" min="1" step="1" value="1" oninput="updateBuyTotal()" />
       <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0;">
@@ -109,21 +137,33 @@
     </div>
 
     <div id="nakanPanel" class="card" style="display:none; border-color:#38bdf8;">
-      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): Số Dư, Gói/Kho Key & Đơn Hàng</h2>
+      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): CTV, Số Dư, Kho Key & BXH</h2>
 
-      <h3 id="secAddBalance">1. Cộng hoặc Xóa số dư</h3>
+      <h3 style="color:#facc15;">0. Quản lý Cộng Tác Viên (CTV)</h3>
+      <input id="ctvAccInput" type="text" placeholder="Nhập tên tài khoản cần cấp/gỡ CTV..." />
+      <div style="display:flex; gap:8px;">
+        <button class="gold" style="margin:0; flex:1;" onclick="adminSetCtv(true)">+ Thêm CTV</button>
+        <button class="dark" style="margin:0; flex:1;" onclick="adminSetCtv(false)">Gỡ Quyền CTV</button>
+      </div>
+      <div id="ctvFeedback" class="err"></div>
+      <div id="adminCtvList" class="sub-text" style="margin-top:8px;">Chưa có CTV nào.</div>
+
+      <h3 id="secAddBalance" style="margin-top:14px;">1. Cộng hoặc Xóa số dư (Tự ghi lên BXH)</h3>
       <input id="targetAccInput" type="text" placeholder="Tên tài khoản cần xử lý (VD: khach1)..." />
       <input id="addMoneyInput" type="number" step="1" placeholder="Số tiền cộng (VD: 20000)..." />
       <div style="display:flex; gap:8px;">
         <button class="green" style="margin:0; flex:1;" onclick="adminAddMoney()">Cộng Số Dư</button>
         <button class="red" style="margin:0; flex:1;" onclick="adminClearMoney()">Xóa Số Dư (0đ)</button>
       </div>
-      <div id="moneyFeedback" class="err"></div>
-
-      <h3 style="margin-top:14px;">2. Tạo/Xóa gói, Nhập & Xóa key ở kho</h3>
-      <div style="display:flex; gap:8px;">
-        <input id="newPkgName" type="text" placeholder="Tên gói mới (VD: 1 Ngày)" style="margin:0;" />
-        <input id="newPkgPrice" type="number" placeholder="Giá (VD: 5000)" style="margin:0;" />
+      <button class="dark" style="margin-top:6px;" onclick="adminManualResetBxh()">🔄 Reset BXH Tuần Ngay Bây Giờ</button>
+      <div id="moneyFeedback" class="err"></div>      <h3 style="margin-top:14px;">2. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="newPkgName" type="text" placeholder="Tên gói mới (VD: 1 Ngày)" style="margin:0; flex:2; min-width:130px;" />
+        <input id="newPkgPrice" type="number" placeholder="Giá (VD: 5000)" style="margin:0; flex:1; min-width:100px;" />
+        <select id="newPkgType" style="margin:0; flex:1; min-width:110px;">
+          <option value="normal">Gói Thường</option>
+          <option value="ctv">Gói CTV</option>
+        </select>
         <button class="green" style="width:auto; white-space:nowrap; margin:0;" onclick="adminAddPkg()">+ Gói</button>
       </div>
 
@@ -174,8 +214,7 @@
 
   let db = null;
   let firebaseReady = false;
-
-  function escapeHtml(str) {
+  const WEEK_MS = 7 * 24 * 60 * 60 * 1000;  function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -216,17 +255,20 @@
   } catch (e) {
     showBox("authFeedback", "Lỗi khởi tạo Firebase: " + formatFirebaseError(e), false);
   }
+
   const SESSION_KEY = "nakan_v2_rt_session";
   const ADMIN_ACCOUNTS = ["nakan", "admin"];
   let latestKeyText = "";
   let selectedPkgId = "";
+  let bxhResetting = false;
 
   const state = {
     usersMap: {},
     currentUsername: localStorage.getItem(SESSION_KEY) || "",
     packages: [],
     stockKeys: [],
-    orders: []
+    orders: [],
+    bxhMeta: { weekStart: 0 }
   };
 
   function normKey(raw) {
@@ -238,6 +280,13 @@
 
   function isNakan() {
     return ADMIN_ACCOUNTS.includes(normKey(state.currentUsername));
+  }
+
+  function isCtv(uname = state.currentUsername) {
+    const k = normKey(uname);
+    if (ADMIN_ACCOUNTS.includes(k)) return true;
+    const u = state.usersMap[k];
+    return Boolean(u && (u.isCtv === true || u.role === "ctv"));
   }
 
   function openKeyModal(title, keysText) {
@@ -267,6 +316,33 @@
     if (sec) sec.scrollIntoView({ behavior: "smooth" });
     const inp = document.getElementById("targetAccInput");
     if (inp) inp.focus();
+  }  async function checkAndAutoResetBxh() {
+    if (!firebaseReady || !db || bxhResetting) return;
+    const now = Date.now();
+    const start = Number((state.bxhMeta && state.bxhMeta.weekStart) || 0);
+    if (!start) {
+      bxhResetting = true;
+      try {
+        await db.ref("nakan_shop_v2/bxhMeta").set({ weekStart: now });
+      } finally {
+        bxhResetting = false;
+      }
+      return;
+    }
+    if (now - start >= WEEK_MS) {
+      bxhResetting = true;
+      try {
+        const updates = { "nakan_shop_v2/bxhMeta/weekStart": now };
+        Object.keys(state.usersMap || {}).forEach((k) => {
+          if (state.usersMap[k] && Number(state.usersMap[k].weeklyDeposit || 0) !== 0) {
+            updates["nakan_shop_v2/users/" + k + "/weeklyDeposit"] = 0;
+          }
+        });
+        await db.ref().update(updates);
+      } finally {
+        bxhResetting = false;
+      }
+    }
   }
 
   let renderScheduled = false;
@@ -276,7 +352,12 @@
     requestAnimationFrame(() => {
       renderScheduled = false;
       if (!state.currentUsername) return;
-      document.getElementById("userLabel").textContent = state.currentUsername + (isNakan() ? " (Admin)" : "");
+      const labelEl = document.getElementById("userLabel");
+      let badgeHtml = "";
+      if (isNakan()) badgeHtml = '<span class="badge badge-admin">ADMIN</span>';
+      else if (isCtv()) badgeHtml = '<span class="badge badge-ctv">CTV</span>';
+
+      labelEl.innerHTML = escapeHtml(state.currentUsername) + badgeHtml;
       document.getElementById("balanceText").textContent = getBalance().toLocaleString("vi-VN") + "đ";
       document.getElementById("plusBalBtn").style.display = isNakan() ? "inline-block" : "none";
       document.getElementById("nakanPanel").style.display = isNakan() ? "block" : "none";
@@ -285,8 +366,15 @@
   }
 
   if (firebaseReady && db) {
+    db.ref("nakan_shop_v2/bxhMeta").on("value", (snap) => {
+      state.bxhMeta = snap.val() || { weekStart: 0 };
+      checkAndAutoResetBxh();
+      scheduleRender();
+    });
+
     db.ref("nakan_shop_v2/users").on("value", (snap) => {
       state.usersMap = snap.val() || {};
+      checkAndAutoResetBxh();
       scheduleRender();
     }, (err) => {
       showBox("authFeedback", "Lỗi đọc dữ liệu users: " + formatFirebaseError(err), false);
@@ -310,6 +398,7 @@
       scheduleRender();
     });
   }
+
   function getBalance(uname = state.currentUsername) {
     const u = state.usersMap[normKey(uname)];
     return Number((u && u.balance) || 0);
@@ -329,7 +418,9 @@
           username: clean,
           password: password || "",
           role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+          isCtv: false,
           balance: 0,
+          weeklyDeposit: 0,
           createdAt: Date.now()
         };
         await ref.set(userObj);
@@ -340,13 +431,10 @@
   }
 
   async function registerUser() {
-    if (!firebaseReady || !db) {
-      return showBox("authFeedback", "Chưa cấu hình Firebase đúng. Hãy kiểm tra FIREBASE_CONFIG.", false);
-    }
+    if (!firebaseReady || !db) return showBox("authFeedback", "Chưa cấu hình Firebase đúng.", false);
     const uname = document.getElementById("userInput").value.trim();
     const pass = document.getElementById("passInput").value;
     const k = normKey(uname);
-
     if (!k) return showBox("authFeedback", "Nhập tên tài khoản hợp lệ trước.", false);
     if (pass.length < 6) return showBox("authFeedback", "Mật khẩu tối thiểu 6 ký tự.", false);
 
@@ -354,14 +442,14 @@
     try {
       const ref = db.ref("nakan_shop_v2/users/" + k);
       const snap = await ref.get();
-      if (snap.exists()) {
-        return showBox("authFeedback", "Tài khoản này đã tồn tại.", false);
-      }
+      if (snap.exists()) return showBox("authFeedback", "Tài khoản này đã tồn tại.", false);
       const newUser = {
         username: uname,
         password: pass,
         role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+        isCtv: false,
         balance: 0,
+        weeklyDeposit: 0,
         createdAt: Date.now()
       };
       await ref.set(newUser);
@@ -378,13 +466,10 @@
   }
 
   async function loginUser() {
-    if (!firebaseReady || !db) {
-      return showBox("authFeedback", "Chưa cấu hình Firebase đúng. Hãy kiểm tra FIREBASE_CONFIG.", false);
-    }
+    if (!firebaseReady || !db) return showBox("authFeedback", "Chưa cấu hình Firebase đúng.", false);
     const uname = document.getElementById("userInput").value.trim();
     const pass = document.getElementById("passInput").value;
     const k = normKey(uname);
-
     if (!k) return showBox("authFeedback", "Nhập tên tài khoản hợp lệ trước.", false);
     if (pass.length < 6) return showBox("authFeedback", "Nhập mật khẩu tối thiểu 6 ký tự.", false);
 
@@ -393,22 +478,21 @@
       const ref = db.ref("nakan_shop_v2/users/" + k);
       const snap = await ref.get();
       let existing = null;
-
       if (!snap.exists()) {
         const created = {
           username: uname,
           password: pass,
           role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+          isCtv: false,
           balance: 0,
+          weeklyDeposit: 0,
           createdAt: Date.now()
         };
         await ref.set(created);
         existing = created;
       } else {
         existing = snap.val() || {};
-        if (existing.password && existing.password !== pass) {
-          return showBox("authFeedback", "Sai mật khẩu tài khoản này.", false);
-        }
+        if (existing.password && existing.password !== pass) return showBox("authFeedback", "Sai mật khẩu tài khoản này.", false);
         if (!existing.password) {
           await ref.child("password").set(pass);
           existing.password = pass;
@@ -418,7 +502,6 @@
           existing.role = "admin";
         }
       }
-
       state.usersMap[k] = existing;
       state.currentUsername = existing.username || uname;
       localStorage.setItem(SESSION_KEY, state.currentUsername);
@@ -428,9 +511,7 @@
     } finally {
       setAuthLoading(false);
     }
-  }
-
-  async function changePassword() {
+  }  async function changePassword() {
     if (!firebaseReady || !db || !state.currentUsername) return;
     const oldP = document.getElementById("oldPassInput").value;
     const newP = document.getElementById("newPassInput").value;
@@ -466,9 +547,8 @@
     scheduleRender();
   }
 
-  if (state.currentUsername && firebaseReady) {
-    enterApp();
-  }
+  if (state.currentUsername && firebaseReady) enterApp();
+
   function updateBuyTotal() {
     const pkg = state.packages.find((x) => x.id === selectedPkgId);
     const qty = Math.max(1, Math.floor(Number(document.getElementById("buyQtyInput").value || 1)));
@@ -477,11 +557,16 @@
       document.getElementById("buyTotalText").textContent = "0đ";
       return;
     }
-    document.getElementById("buySummaryText").textContent = pkg.name + " x" + qty;
+    const tag = pkg.forCtv ? " [CTV]" : "";
+    document.getElementById("buySummaryText").textContent = pkg.name + tag + " x" + qty;
     document.getElementById("buyTotalText").textContent = (Number(pkg.price || 0) * qty).toLocaleString("vi-VN") + "đ";
   }
 
   function selectPkg(id) {
+    const pkg = state.packages.find((x) => x.id === id);
+    if (pkg && pkg.forCtv && !isCtv()) {
+      return showBox("buyFeedback", "Gói này chỉ dành riêng cho CTV! Tài khoản thường không mua được.", false);
+    }
     selectedPkgId = id;
     document.querySelectorAll(".pkg-tile").forEach((el) => {
       el.classList.toggle("selected", el.getAttribute("data-id") === id);
@@ -494,6 +579,9 @@
     const pkg = state.packages.find((x) => x.id === selectedPkgId);
     const qty = Math.max(1, Math.floor(Number(document.getElementById("buyQtyInput").value || 1)));
     if (!pkg) return showBox("buyFeedback", "Chưa chọn gói key.", false);
+    if (pkg.forCtv && !isCtv()) {
+      return showBox("buyFeedback", "Bạn không phải CTV nên không thể mua gói này!", false);
+    }
 
     const available = state.stockKeys.filter((k) => k.productId === pkg.id);
     if (available.length < qty) return showBox("buyFeedback", "Kho chỉ còn " + available.length + " key.", false);
@@ -514,12 +602,11 @@
 
       const picked = available.slice(0, qty);
       const updates = {};
-      picked.forEach((item) => {
-        updates["nakan_shop_v2/stock/" + item.id] = null;
-      });
+      picked.forEach((item) => { updates["nakan_shop_v2/stock/" + item.id] = null; });
 
       const ordId = "ord_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      const title = qty > 1 ? (pkg.name + " x" + qty) : pkg.name;
+      const baseName = pkg.forCtv ? (pkg.name + " [CTV]") : pkg.name;
+      const title = qty > 1 ? (baseName + " x" + qty) : baseName;
       const keyStr = picked.map((x) => x.code).join("\n");
 
       updates["nakan_shop_v2/orders/" + ordId] = {
@@ -538,6 +625,22 @@
       showBox("buyFeedback", "Lỗi mua key: " + formatFirebaseError(e), false);
     }
   }
+
+  async function adminSetCtv(enable) {
+    if (!firebaseReady || !db || !isNakan()) return;
+    const rawTarget = document.getElementById("ctvAccInput").value.trim();
+    if (!rawTarget) return showBox("ctvFeedback", "Nhập tên tài khoản trước.", false);
+    try {
+      const targetUser = await ensureTargetUser(rawTarget);
+      const k = normKey(rawTarget);
+      await db.ref("nakan_shop_v2/users/" + k + "/isCtv").set(Boolean(enable));
+      document.getElementById("ctvAccInput").value = "";
+      showBox("ctvFeedback", enable ? ("Đã thêm " + targetUser.username + " làm CTV!") : ("Đã gỡ quyền CTV của " + targetUser.username + "."), true);
+    } catch (e) {
+      showBox("ctvFeedback", "Lỗi cập nhật CTV: " + formatFirebaseError(e), false);
+    }
+  }
+
   async function adminAddMoney() {
     if (!firebaseReady || !db || !isNakan()) return;
     const rawTarget = document.getElementById("targetAccInput").value.trim();
@@ -547,17 +650,21 @@
     }
 
     try {
+      await checkAndAutoResetBxh();
       const targetUser = await ensureTargetUser(rawTarget);
       const k = normKey(rawTarget);
       const oldBal = Number(targetUser.balance || 0);
 
-      const res = await db.ref("nakan_shop_v2/users/" + k + "/balance").transaction((curr) => {
-        return Number(curr || 0) + amount;
+      const res = await db.ref("nakan_shop_v2/users/" + k).transaction((u) => {
+        const cur = u || { username: targetUser.username, balance: 0, weeklyDeposit: 0 };
+        cur.balance = Number(cur.balance || 0) + amount;
+        cur.weeklyDeposit = Math.max(0, Number(cur.weeklyDeposit || 0) + amount);
+        return cur;
       });
 
-      const newBal = res.snapshot ? Number(res.snapshot.val() || 0) : (oldBal + amount);
+      const newBal = res.snapshot ? Number((res.snapshot.val() || {}).balance || 0) : (oldBal + amount);
       document.getElementById("addMoneyInput").value = "";
-      showBox("moneyFeedback", "Đã cộng cho " + targetUser.username + ": " + oldBal.toLocaleString("vi-VN") + "đ -> " + newBal.toLocaleString("vi-VN") + "đ", true);
+      showBox("moneyFeedback", "Đã cộng cho " + targetUser.username + ": " + oldBal.toLocaleString("vi-VN") + "đ -> " + newBal.toLocaleString("vi-VN") + "đ (Đã cập nhật BXH)", true);
     } catch (e) {
       showBox("moneyFeedback", "Lỗi cộng số dư: " + formatFirebaseError(e), false);
     }
@@ -570,18 +677,72 @@
 
     try {
       const targetUser = await ensureTargetUser(rawTarget);
-      if (!confirm('Xóa số dư của "' + targetUser.username + '" về 0đ?')) return;
+      if (!confirm('Xóa số dư (và điểm nạp tuần trên BXH) của "' + targetUser.username + '" về 0đ?')) return;
 
-      await db.ref("nakan_shop_v2/users/" + normKey(rawTarget) + "/balance").set(0);
-      showBox("moneyFeedback", "Đã xóa số dư của " + targetUser.username + " về 0đ.", true);
+      const k = normKey(rawTarget);
+      await db.ref().update({
+        ["nakan_shop_v2/users/" + k + "/balance"]: 0,
+        ["nakan_shop_v2/users/" + k + "/weeklyDeposit"]: 0
+      });
+      showBox("moneyFeedback", "Đã xóa số dư & ẩn " + targetUser.username + " khỏi BXH.", true);
     } catch (e) {
       showBox("moneyFeedback", "Lỗi xóa số dư: " + formatFirebaseError(e), false);
     }
   }
-</script>
-<script>
-  function getStockCount(pid) {
+
+  async function adminManualResetBxh() {
+    if (!firebaseReady || !db || !isNakan()) return;
+    if (!confirm("Reset toàn bộ BXH nạp tuần về 0 ngay bây giờ?")) return;
+    try {
+      const updates = { "nakan_shop_v2/bxhMeta/weekStart": Date.now() };
+      Object.keys(state.usersMap || {}).forEach((k) => {
+        updates["nakan_shop_v2/users/" + k + "/weeklyDeposit"] = 0;
+      });
+      await db.ref().update(updates);
+      showBox("moneyFeedback", "Đã reset BXH tuần thành công!", true);
+    } catch (e) {
+      showBox("moneyFeedback", "Lỗi reset BXH: " + formatFirebaseError(e), false);
+    }
+  }  function getStockCount(pid) {
     return state.stockKeys.filter((k) => k.productId === pid).length;
+  }
+
+  function renderBxh() {
+    const listEl = document.getElementById("bxhList");
+    const infoEl = document.getElementById("bxhResetInfo");
+    if (!listEl) return;
+
+    const start = Number((state.bxhMeta && state.bxhMeta.weekStart) || 0);
+    if (start && infoEl) {
+      const remainMs = Math.max(0, (start + WEEK_MS) - Date.now());
+      const days = Math.floor(remainMs / (24 * 3600 * 1000));
+      const hours = Math.floor((remainMs % (24 * 3600 * 1000)) / (3600 * 1000));
+      infoEl.textContent = "Reset sau: " + days + " ngày " + hours + " giờ";
+    }
+
+    const ranked = Object.values(state.usersMap || {})
+      .filter((u) => Number(u && u.weeklyDeposit) > 0)
+      .sort((a, b) => Number(b.weeklyDeposit || 0) - Number(a.weeklyDeposit || 0));
+
+    if (ranked.length === 0) {
+      listEl.innerHTML = "Chưa có ai nạp số dư trong tuần này.";
+      return;
+    }
+
+    listEl.innerHTML = ranked.map((u, idx) => {
+      const rank = idx + 1;
+      const rankCls = rank <= 3 ? ("rank-" + rank) : "";
+      const roleTag = u.isCtv ? '<span class="badge badge-ctv">CTV</span>' : "";
+      return `
+        <div class="bxh-row">
+          <div style="display:flex; align-items:center;">
+            <span class="bxh-rank ${rankCls}">#${rank}</span>
+            <b>${escapeHtml(u.username)}</b>${roleTag}
+          </div>
+          <span style="color:#22c55e; font-weight:800;">+${Number(u.weeklyDeposit).toLocaleString("vi-VN")}đ</span>
+        </div>
+      `;
+    }).join("");
   }
 
   function renderMyKeys() {
@@ -603,6 +764,17 @@
     `).join("");
   }
 
+  function renderAdminCtvList() {
+    const box = document.getElementById("adminCtvList");
+    if (!box || !isNakan()) return;
+    const ctvs = Object.values(state.usersMap || {}).filter((u) => u && u.isCtv === true);
+    if (ctvs.length === 0) {
+      box.innerHTML = "Danh sách CTV: Chưa có ai.";
+      return;
+    }
+    box.innerHTML = "Danh sách CTV: " + ctvs.map((u) => `<b style="color:#facc15;">${escapeHtml(u.username)}</b>`).join(", ");
+  }
+
   function renderAdminPkgList() {
     const box = document.getElementById("adminPkgList");
     if (!box || !isNakan()) return;
@@ -610,15 +782,18 @@
       box.innerHTML = "Chưa có gói nào.";
       return;
     }
-    box.innerHTML = state.packages.map((p) => `
-      <div class="item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <div>
-          <b>${escapeHtml(p.name)}</b> — <span style="color:#fb7185;">${Number(p.price || 0).toLocaleString("vi-VN")}đ</span>
-          <div class="sub-text">Còn ${getStockCount(p.id)} key</div>
+    box.innerHTML = state.packages.map((p) => {
+      const ctvTag = p.forCtv ? '<span class="badge badge-ctv">GÓI CTV</span>' : '';
+      return `
+        <div class="item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <b>${escapeHtml(p.name)}</b>${ctvTag} — <span style="color:#fb7185;">${Number(p.price || 0).toLocaleString("vi-VN")}đ</span>
+            <div class="sub-text">Còn ${getStockCount(p.id)} key</div>
+          </div>
+          <button class="red" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="adminDeletePkg('${escapeHtml(p.id)}')">Xóa Gói</button>
         </div>
-        <button class="red" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="adminDeletePkg('${escapeHtml(p.id)}')">Xóa Gói</button>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   function renderStockKeys() {
@@ -628,7 +803,6 @@
     const pid = document.getElementById("adminPkgSelect").value;
     const list = state.stockKeys.filter((k) => k.productId === pid);
     countEl.textContent = "Key đang có trong kho: " + list.length;
-
     if (!pid || list.length === 0) {
       box.innerHTML = "Chưa có key nào trong kho của gói này.";
       return;
@@ -661,36 +835,59 @@
 
   window.renderShopUI = function () {
     const pkgs = state.packages;
-    const grid = document.getElementById("pkgGrid");
+    const normalPkgs = pkgs.filter((p) => !p.forCtv);
+    const ctvPkgs = pkgs.filter((p) => p.forCtv);
+    const userIsCtv = isCtv();
+
+    const gridNormal = document.getElementById("pkgGridNormal");
+    const gridCtv = document.getElementById("pkgGridCtv");
+    const ctvTagEl = document.getElementById("ctvAccessTag");
     const sel = document.getElementById("adminPkgSelect");
     const orderSel = document.getElementById("orderPkgSelect");
 
-    if (pkgs.length === 0) {
-      selectedPkgId = "";
-      grid.innerHTML = "<div class='sub-text'>Chưa có gói key nào.</div>";
-      if (sel) sel.innerHTML = "<option value=''>-- Chưa có gói --</option>";
-      if (orderSel) orderSel.innerHTML = "<option value=''>-- Chọn gói --</option>";
-    } else {
-      if (!selectedPkgId || !pkgs.some((p) => p.id === selectedPkgId)) {
-        selectedPkgId = pkgs[0].id;
-      }
+    if (ctvTagEl) {
+      ctvTagEl.textContent = userIsCtv ? "✅ Bạn là CTV (Mở khóa)" : "🔒 Chỉ CTV mới mua được";
+      ctvTagEl.style.color = userIsCtv ? "#4ade80" : "#f87171";
+    }
 
-      grid.innerHTML = pkgs.map((p) => {
-        const active = p.id === selectedPkgId ? "selected" : "";
-        return `
-          <div class="pkg-tile ${active}" data-id="${escapeHtml(p.id)}" onclick="selectPkg('${escapeHtml(p.id)}')">
+    const validPkgs = pkgs.filter((p) => !p.forCtv || userIsCtv);
+    if (!selectedPkgId || !validPkgs.some((p) => p.id === selectedPkgId)) {
+      selectedPkgId = validPkgs.length > 0 ? validPkgs[0].id : "";
+    }
+
+    gridNormal.innerHTML = normalPkgs.length === 0
+      ? "<div class='sub-text'>Chưa có gói thường nào.</div>"
+      : normalPkgs.map((p) => `
+          <div class="pkg-tile ${p.id === selectedPkgId ? "selected" : ""}" data-id="${escapeHtml(p.id)}" onclick="selectPkg('${escapeHtml(p.id)}')">
             <div class="pkg-name">${escapeHtml(p.name)}</div>
             <div class="pkg-price">${Number(p.price || 0).toLocaleString("vi-VN")}đ</div>
             <div class="pkg-stock">Còn ${getStockCount(p.id)} key</div>
           </div>
-        `;
-      }).join("");
+        `).join("");
 
-      if (isNakan() && sel && orderSel) {
-        const oldStock = sel.value;
-        const oldOrder = orderSel.value;
+    gridCtv.innerHTML = ctvPkgs.length === 0
+      ? "<div class='sub-text'>Chưa có gói CTV nào.</div>"
+      : ctvPkgs.map((p) => {
+          const lockedCls = userIsCtv ? "" : "locked";
+          const selCls = (userIsCtv && p.id === selectedPkgId) ? "selected" : "";
+          return `
+            <div class="pkg-tile ctv-tile ${lockedCls} ${selCls}" data-id="${escapeHtml(p.id)}" onclick="selectPkg('${escapeHtml(p.id)}')">
+              <div class="pkg-name">👑 ${escapeHtml(p.name)}</div>
+              <div class="pkg-price">${Number(p.price || 0).toLocaleString("vi-VN")}đ</div>
+              <div class="pkg-stock">${userIsCtv ? ("Còn " + getStockCount(p.id) + " key") : "🔒 Khóa (Cần CTV)"}</div>
+            </div>
+          `;
+        }).join("");
+
+    if (isNakan() && sel && orderSel) {
+      const oldStock = sel.value;
+      const oldOrder = orderSel.value;
+      if (pkgs.length === 0) {
+        sel.innerHTML = "<option value=''>-- Chưa có gói --</option>";
+        orderSel.innerHTML = "<option value=''>-- Chọn gói --</option>";
+      } else {
         const opts = pkgs.map((p) =>
-          `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${Number(p.price || 0).toLocaleString("vi-VN")}đ - còn ${getStockCount(p.id)})</option>`
+          `<option value="${escapeHtml(p.id)}">${p.forCtv ? "[CTV] " : ""}${escapeHtml(p.name)} (${Number(p.price || 0).toLocaleString("vi-VN")}đ - còn ${getStockCount(p.id)})</option>`
         ).join("");
         sel.innerHTML = opts;
         orderSel.innerHTML = opts;
@@ -699,26 +896,29 @@
       }
     }
 
+    renderBxh();
     updateBuyTotal();
     renderMyKeys();
     if (isNakan()) {
+      renderAdminCtvList();
       renderAdminPkgList();
       renderStockKeys();
       renderAdminOrders();
     }
   };
+
   async function adminAddPkg() {
     if (!firebaseReady || !db || !isNakan()) return;
     const name = document.getElementById("newPkgName").value.trim();
     const price = Number(document.getElementById("newPkgPrice").value);
+    const forCtv = document.getElementById("newPkgType").value === "ctv";
     if (!name || !price || price <= 0) return showBox("stockFeedback", "Nhập đủ tên gói và giá.", false);
-
     try {
       const id = "pkg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await db.ref("nakan_shop_v2/packages/" + id).set({ id, name, price });
+      await db.ref("nakan_shop_v2/packages/" + id).set({ id, name, price, forCtv });
       document.getElementById("newPkgName").value = "";
       document.getElementById("newPkgPrice").value = "";
-      showBox("stockFeedback", 'Đã tạo gói "' + name + '"!', true);
+      showBox("stockFeedback", 'Đã tạo ' + (forCtv ? 'gói CTV "' : 'gói "') + name + '"!', true);
     } catch (e) {
       showBox("stockFeedback", "Lỗi tạo gói: " + formatFirebaseError(e), false);
     }
@@ -728,13 +928,9 @@
     if (!firebaseReady || !db || !isNakan() || !pkgId) return;
     const pkg = state.packages.find((x) => x.id === pkgId);
     if (!confirm('Xóa gói "' + (pkg ? pkg.name : pkgId) + '" và key tồn kho của gói này?')) return;
-
     try {
       const updates = { ["nakan_shop_v2/packages/" + pkgId]: null };
-      state.stockKeys
-        .filter((k) => k.productId === pkgId)
-        .forEach((k) => { updates["nakan_shop_v2/stock/" + k.id] = null; });
-
+      state.stockKeys.filter((k) => k.productId === pkgId).forEach((k) => { updates["nakan_shop_v2/stock/" + k.id] = null; });
       if (selectedPkgId === pkgId) selectedPkgId = "";
       await db.ref().update(updates);
       showBox("stockFeedback", "Đã xóa gói.", true);
@@ -746,20 +942,15 @@
   async function adminImportKeys() {
     if (!firebaseReady || !db || !isNakan()) return;
     const pid = document.getElementById("adminPkgSelect").value;
-    const lines = document.getElementById("adminKeysInput").value
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const lines = document.getElementById("adminKeysInput").value.split("\n").map((s) => s.trim()).filter(Boolean);
     if (!pid) return showBox("stockFeedback", "Hãy tạo/chọn gói trước.", false);
     if (lines.length === 0) return showBox("stockFeedback", "Nhập ít nhất 1 key.", false);
-
     try {
       const updates = {};
       lines.forEach((code, idx) => {
         const keyId = "key_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5);
         updates["nakan_shop_v2/stock/" + keyId] = { id: keyId, productId: pid, code };
       });
-
       await db.ref().update(updates);
       document.getElementById("adminKeysInput").value = "";
       showBox("stockFeedback", "Đã nhập " + lines.length + " key vào kho!", true);
@@ -785,7 +976,6 @@
     const target = state.stockKeys.filter((k) => k.productId === pid);
     if (!pid || target.length === 0) return showBox("stockFeedback", "Không có key nào để xóa.", false);
     if (!confirm("Xóa toàn bộ " + target.length + " key tồn kho của gói này?")) return;
-
     try {
       const updates = {};
       target.forEach((k) => { updates["nakan_shop_v2/stock/" + k.id] = null; });
@@ -802,10 +992,7 @@
     const pid = document.getElementById("orderPkgSelect").value;
     const qty = Math.max(1, Math.floor(Number(document.getElementById("orderQtyInput").value || 1)));
     const customPriceRaw = document.getElementById("orderCustomPriceInput").value.trim();
-    const manualLines = document.getElementById("orderManualKeysInput").value
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const manualLines = document.getElementById("orderManualKeysInput").value.split("\n").map((s) => s.trim()).filter(Boolean);
 
     if (!buyer) return showBox("orderAdminFeedback", "Nhập tài khoản khách nhận đơn.", false);
     const pkg = state.packages.find((x) => x.id === pid);
@@ -822,9 +1009,7 @@
         title = manualLines.length > 1 ? (pkg.name + " x" + manualLines.length) : pkg.name;
       } else {
         const avail = state.stockKeys.filter((k) => k.productId === pid);
-        if (avail.length < qty) {
-          return showBox("orderAdminFeedback", "Kho chỉ còn " + avail.length + " key (cần " + qty + " hoặc nhập key tay).", false);
-        }
+        if (avail.length < qty) return showBox("orderAdminFeedback", "Kho chỉ còn " + avail.length + " key.", false);
         const picked = avail.slice(0, qty);
         finalKeys = picked.map((x) => x.code);
         picked.forEach((x) => { updates["nakan_shop_v2/stock/" + x.id] = null; });
@@ -833,7 +1018,6 @@
 
       const totalPrice = customPriceRaw !== "" ? Number(customPriceRaw) : (Number(pkg.price || 0) * Math.max(1, finalKeys.length));
       const ordId = "ord_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-
       updates["nakan_shop_v2/orders/" + ordId] = {
         id: ordId,
         buyer,
