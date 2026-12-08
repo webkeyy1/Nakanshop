@@ -105,10 +105,10 @@
       </div>
     </div>    <div class="card" style="border-color: rgba(250, 204, 21, 0.35);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h2 style="margin:0; color:#facc15;">🏆 BXH Nạp Tuần & Hệ Thống</h2>
+        <h2 style="margin:0; color:#facc15;">🏆 BXH Nạp Tuần & CTV</h2>
         <span id="bxhResetInfo" class="sub-text">Reset mỗi 7 ngày</span>
       </div>
-      <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có người nạp trong tuần này.</div>
+      <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có CTV hoặc người nạp trong tuần này.</div>
     </div>
 
     <div class="card">
@@ -117,10 +117,10 @@
 
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid #22283a;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h2 style="margin:0; color:#facc15;">👑 Khu Mua Key Đặc Quyền</h2>
-          <span id="ctvAccessTag" class="sub-text">Chỉ chủ hệ thống mở khóa</span>
+          <h2 style="margin:0; color:#facc15;">👑 Khu Mua Key Dành Riêng Cho CTV</h2>
+          <span id="ctvAccessTag" class="sub-text">Chỉ CTV mới mua được</span>
         </div>
-        <div id="pkgGridCtv" class="pkg-grid">Chưa có gói đặc quyền nào.</div>
+        <div id="pkgGridCtv" class="pkg-grid">Chưa có gói CTV nào.</div>
       </div>
 
       <div class="sub-text">Số lượng mua:</div>
@@ -149,7 +149,7 @@
       <button onclick="changePassword()">Xác Nhận Đổi Mật Khẩu</button>
       <div id="passFeedback" class="err"></div>
     </div>    <div id="nakanPanel" class="card" style="display:none; border-color:#38bdf8;">
-      <h2 style="color:#38bdf8;">🛠️ Chủ Hệ Thống (nakan123): Tạo Tài Khoản, Quyền & Kho Key</h2>
+      <h2 style="color:#38bdf8;">🛠️ Chủ Hệ Thống (nakan123): Tạo Tài Khoản, CTV & Kho Key</h2>
 
       <h3 style="color:#38bdf8;">1. Đăng ký / Cấp Tài Khoản Mới (Chỉ nakan123)</h3>
       <input id="newRegUserInput" type="text" placeholder="Tên tài khoản mới (VD: khach1)..." />
@@ -167,22 +167,25 @@
       </div>
       <div id="moneyFeedback" class="err"></div>
 
-      <h3 style="color:#facc15; margin-top:14px;">3. Quyền Hệ Thống & BXH</h3>
-      <div class="sub-text" style="margin-bottom:6px;">Toàn bộ quyền Admin & CTV đã bị khóa. Chỉ duy nhất <b>nakan123</b> là Chủ Hệ Thống.</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <h3 style="color:#facc15; margin-top:14px;">3. Quản lý Cộng Tác Viên (CTV) & BXH</h3>
+      <input id="ctvAccInput" type="text" placeholder="Nhập tên tài khoản cần cấp/gỡ CTV..." />
+      <div style="display:flex; gap:8px;">
+        <button class="gold" style="margin:0; flex:1;" onclick="adminSetCtv(true)">+ Thêm CTV</button>
+        <button class="dark" style="margin:0; flex:1;" onclick="adminSetCtv(false)">Gỡ Quyền CTV</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
         <button class="red" style="margin:0; flex:1; min-width:150px;" onclick="ownerRevokeAllRoles()">🧹 Xoá Hết Quyền Mọi Người</button>
         <button class="dark" style="margin:0; flex:1; min-width:150px;" onclick="adminManualResetBxh()">🔄 Reset BXH Tuần</button>
       </div>
       <div id="ctvFeedback" class="err"></div>
-      <div id="adminUserList" class="sub-text" style="margin-top:8px;">Đang tải danh sách tài khoản...</div>
 
-      <h3 style="margin-top:14px;">4. Tạo/Xóa gói, Nhập & Xóa key kho</h3>
+      <h3 style="margin-top:14px;">4. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <input id="newPkgName" type="text" placeholder="Tên gói mới (VD: 1 Ngày)" style="margin:0; flex:2; min-width:130px;" />
         <input id="newPkgPrice" type="number" placeholder="Giá (VD: 5000)" style="margin:0; flex:1; min-width:100px;" />
         <select id="newPkgType" style="margin:0; flex:1; min-width:110px;">
           <option value="normal">Gói Thường</option>
-          <option value="ctv">Gói Đặc Quyền</option>
+          <option value="ctv">Gói CTV</option>
         </select>
         <button class="green" style="width:auto; white-space:nowrap; margin:0;" onclick="adminAddPkg()">+ Gói</button>
       </div>
@@ -285,7 +288,10 @@
   }
 
   function isCtv(uname = state.currentUsername) {
-    return normKey(uname) === OWNER_ACCOUNT;
+    const k = normKey(uname);
+    if (k === OWNER_ACCOUNT) return true;
+    const u = state.usersMap[k];
+    return Boolean(u && (u.isCtv === true || u.role === "ctv"));
   }  function openKeyModal(title, keysText) {
     latestKeyText = String(keysText || "").trim();
     document.getElementById("keyModalMeta").textContent = title;
@@ -366,7 +372,9 @@
       renderScheduled = false;
       if (!state.currentUsername) return;
       const labelEl = document.getElementById("userLabel");
-      const badgeHtml = isNakan() ? '<span class="badge badge-owner">CHỦ HỆ THỐNG</span>' : "";
+      let badgeHtml = "";
+      if (isNakan()) badgeHtml = '<span class="badge badge-owner">CHỦ HỆ THỐNG</span>';
+      else if (isCtv()) badgeHtml = '<span class="badge badge-ctv">CTV</span>';
 
       labelEl.innerHTML = escapeHtml(state.currentUsername) + badgeHtml;
       document.getElementById("balanceText").textContent = getBalance().toLocaleString("vi-VN") + "đ";
@@ -436,7 +444,7 @@
       document.getElementById("newRegUserInput").value = "";
       document.getElementById("newRegPassInput").value = "";
       document.getElementById("newRegBalInput").value = "";
-      showBox("regAdminFeedback", "Đã tạo tài khoản " + uname + " (quyền thường)!", true);
+      showBox("regAdminFeedback", "Đã tạo tài khoản " + uname + " thành công!", true);
     } catch (e) {
       showBox("regAdminFeedback", "Lỗi tạo tài khoản: " + formatFirebaseError(e), false);
     }
@@ -483,10 +491,9 @@
         }
         if (k === OWNER_ACCOUNT) {
           if (existing.role !== "owner") { patch.role = "owner"; existing.role = "owner"; }
-          if (existing.isCtv !== false) { patch.isCtv = false; existing.isCtv = false; }
-        } else {
-          if (existing.role !== "user") { patch.role = "user"; existing.role = "user"; }
-          if (existing.isCtv === true) { patch.isCtv = false; existing.isCtv = false; }
+        } else if (existing.role !== "user") {
+          patch.role = "user";
+          existing.role = "user";
         }
         if (Object.keys(patch).length > 0) await ref.update(patch);
       }
@@ -548,15 +555,15 @@
       document.getElementById("buyTotalText").textContent = "0đ";
       return;
     }
-    const tag = pkg.forCtv ? " [ĐẶC QUYỀN]" : "";
+    const tag = pkg.forCtv ? " [CTV]" : "";
     document.getElementById("buySummaryText").textContent = pkg.name + tag + " x" + qty;
     document.getElementById("buyTotalText").textContent = (Number(pkg.price || 0) * qty).toLocaleString("vi-VN") + "đ";
   }
 
   function selectPkg(id) {
     const pkg = state.packages.find((x) => x.id === id);
-    if (pkg && pkg.forCtv && !isNakan()) {
-      return showBox("buyFeedback", "Gói này chỉ dành cho chủ hệ thống nakan123!", false);
+    if (pkg && pkg.forCtv && !isCtv()) {
+      return showBox("buyFeedback", "Gói này chỉ dành riêng cho CTV! Tài khoản thường không mua được.", false);
     }
     selectedPkgId = id;
     document.querySelectorAll(".pkg-tile").forEach((el) => {
@@ -570,8 +577,8 @@
     const pkg = state.packages.find((x) => x.id === selectedPkgId);
     const qty = Math.max(1, Math.floor(Number(document.getElementById("buyQtyInput").value || 1)));
     if (!pkg) return showBox("buyFeedback", "Chưa chọn gói key.", false);
-    if (pkg.forCtv && !isNakan()) {
-      return showBox("buyFeedback", "Bạn không có quyền mua gói này!", false);
+    if (pkg.forCtv && !isCtv()) {
+      return showBox("buyFeedback", "Bạn không phải CTV nên không thể mua gói này!", false);
     }
 
     const available = state.stockKeys.filter((k) => k.productId === pkg.id);
@@ -596,7 +603,7 @@
       picked.forEach((item) => { updates["nakan_shop_v2/stock/" + item.id] = null; });
       await db.ref().update(updates);
 
-      const baseName = pkg.forCtv ? (pkg.name + " [ĐẶC QUYỀN]") : pkg.name;
+      const baseName = pkg.forCtv ? (pkg.name + " [CTV]") : pkg.name;
       const title = qty > 1 ? (baseName + " x" + qty) : baseName;
       const keyStr = picked.map((x) => x.code).join("\n");
 
@@ -630,7 +637,6 @@
         u.balance = Math.max(0, Number(u.balance || 0) + amount);
         u.weeklyDeposit = Math.max(0, Number(u.weeklyDeposit || 0) + amount);
         u.role = k === OWNER_ACCOUNT ? "owner" : "user";
-        u.isCtv = false;
         return u;
       });
 
@@ -661,6 +667,28 @@
       showBox("moneyFeedback", "Đã xóa số dư của " + (targetUser.username || rawTarget) + " về 0đ.", true);
     } catch (e) {
       showBox("moneyFeedback", "Lỗi xóa số dư: " + formatFirebaseError(e), false);
+    }
+  }
+
+  async function adminSetCtv(enable) {
+    if (!firebaseReady || !db || !isNakan()) return;
+    const rawTarget = document.getElementById("ctvAccInput").value.trim();
+    const k = normKey(rawTarget);
+    if (!k) return showBox("ctvFeedback", "Nhập tên tài khoản trước.", false);
+    if (k === OWNER_ACCOUNT) return showBox("ctvFeedback", "Tài khoản nakan123 đã là Chủ Hệ Thống.", false);
+
+    try {
+      const snap = await db.ref("nakan_shop_v2/users/" + k).get();
+      if (!snap.exists()) return showBox("ctvFeedback", "Tài khoản không tồn tại! Hãy tạo tài khoản ở mục 1 trước.", false);
+      const targetUser = snap.val() || {};
+      await db.ref().update({
+        ["nakan_shop_v2/users/" + k + "/isCtv"]: Boolean(enable),
+        ["nakan_shop_v2/users/" + k + "/role"]: "user"
+      });
+      document.getElementById("ctvAccInput").value = "";
+      showBox("ctvFeedback", enable ? ("Đã thêm " + (targetUser.username || rawTarget) + " làm CTV!") : ("Đã gỡ quyền CTV của " + (targetUser.username || rawTarget) + "."), true);
+    } catch (e) {
+      showBox("ctvFeedback", "Lỗi cập nhật CTV: " + formatFirebaseError(e), false);
     }
   }
 
@@ -723,24 +751,31 @@
     }
 
     const ranked = Object.values(state.usersMap || {})
-      .filter((u) => u && Number(u.weeklyDeposit || 0) > 0)
-      .sort((a, b) => Number(b.weeklyDeposit || 0) - Number(a.weeklyDeposit || 0));
+      .filter((u) => u && (u.isCtv === true || Number(u.weeklyDeposit || 0) > 0))
+      .sort((a, b) => {
+        const diff = Number(b.weeklyDeposit || 0) - Number(a.weeklyDeposit || 0);
+        if (diff !== 0) return diff;
+        if (Boolean(b.isCtv) !== Boolean(a.isCtv)) return b.isCtv ? 1 : -1;
+        return String(a.username || "").localeCompare(String(b.username || ""));
+      });
 
     if (ranked.length === 0) {
-      listEl.innerHTML = "Chưa có người nạp số dư trong tuần này.";
+      listEl.innerHTML = "Chưa có CTV hoặc người nạp số dư trong tuần này.";
       return;
     }
 
     listEl.innerHTML = ranked.map((u, idx) => {
       const rank = idx + 1;
       const rankCls = rank <= 3 ? ("rank-" + rank) : "";
-      const ownerTag = isNakan(u.username) ? '<span class="badge badge-owner">CHỦ HỆ THỐNG</span>' : "";
+      const roleTag = isNakan(u.username)
+        ? '<span class="badge badge-owner">CHỦ HỆ THỐNG</span>'
+        : (u.isCtv ? '<span class="badge badge-ctv">CTV</span>' : "");
       const dep = Number(u.weeklyDeposit || 0);
       return `
         <div class="bxh-row">
           <div style="display:flex; align-items:center;">
             <span class="bxh-rank ${rankCls}">#${rank}</span>
-            <b>${escapeHtml(u.username)}</b>${ownerTag}
+            <b>${escapeHtml(u.username)}</b>${roleTag}
           </div>
           <span style="color:#22c55e; font-weight:800;">+${dep.toLocaleString("vi-VN")}đ</span>
         </div>
@@ -772,20 +807,6 @@
     `).join("");
   }
 
-  function renderAdminUserList() {
-    const box = document.getElementById("adminUserList");
-    if (!box || !isNakan()) return;
-    const allUsers = Object.values(state.usersMap || {}).filter(Boolean);
-    if (allUsers.length === 0) {
-      box.innerHTML = "Chưa có tài khoản nào.";
-      return;
-    }
-    box.innerHTML = "Tài khoản trên hệ thống (" + allUsers.length + "): " + allUsers.map((u) => {
-      const tag = isNakan(u.username) ? " [CHỦ HỆ THỐNG]" : " [Thường]";
-      return `<b style="color:${isNakan(u.username) ? "#38bdf8" : "#e2e8f0"};">${escapeHtml(u.username)}${tag}</b>`;
-    }).join(", ");
-  }
-
   function renderAdminPkgList() {
     const box = document.getElementById("adminPkgList");
     if (!box || !isNakan()) return;
@@ -794,7 +815,7 @@
       return;
     }
     box.innerHTML = state.packages.map((p) => {
-      const ctvTag = p.forCtv ? '<span class="badge badge-owner">ĐẶC QUYỀN</span>' : '';
+      const ctvTag = p.forCtv ? '<span class="badge badge-ctv">GÓI CTV</span>' : '';
       return `
         <div class="item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div>
@@ -830,7 +851,7 @@
     const pkgs = state.packages;
     const normalPkgs = pkgs.filter((p) => !p.forCtv);
     const ctvPkgs = pkgs.filter((p) => p.forCtv);
-    const ownerMode = isNakan();
+    const userIsCtv = isCtv();
 
     const gridNormal = document.getElementById("pkgGridNormal");
     const gridCtv = document.getElementById("pkgGridCtv");
@@ -838,11 +859,11 @@
     const sel = document.getElementById("adminPkgSelect");
 
     if (ctvTagEl) {
-      ctvTagEl.textContent = ownerMode ? "✅ Chủ hệ thống (Mở khóa)" : "🔒 Chỉ chủ hệ thống mở khóa";
-      ctvTagEl.style.color = ownerMode ? "#4ade80" : "#f87171";
+      ctvTagEl.textContent = userIsCtv ? "✅ Bạn là CTV (Mở khóa)" : "🔒 Chỉ CTV mới mua được";
+      ctvTagEl.style.color = userIsCtv ? "#4ade80" : "#f87171";
     }
 
-    const validPkgs = pkgs.filter((p) => !p.forCtv || ownerMode);
+    const validPkgs = pkgs.filter((p) => !p.forCtv || userIsCtv);
     if (!selectedPkgId || !validPkgs.some((p) => p.id === selectedPkgId)) {
       selectedPkgId = validPkgs.length > 0 ? validPkgs[0].id : "";
     }
@@ -858,26 +879,26 @@
         `).join("");
 
     gridCtv.innerHTML = ctvPkgs.length === 0
-      ? "<div class='sub-text'>Chưa có gói đặc quyền nào.</div>"
+      ? "<div class='sub-text'>Chưa có gói CTV nào.</div>"
       : ctvPkgs.map((p) => {
-          const lockedCls = ownerMode ? "" : "locked";
-          const selCls = (ownerMode && p.id === selectedPkgId) ? "selected" : "";
+          const lockedCls = userIsCtv ? "" : "locked";
+          const selCls = (userIsCtv && p.id === selectedPkgId) ? "selected" : "";
           return `
             <div class="pkg-tile ctv-tile ${lockedCls} ${selCls}" data-id="${escapeHtml(p.id)}" onclick="selectPkg('${escapeHtml(p.id)}')">
               <div class="pkg-name">👑 ${escapeHtml(p.name)}</div>
               <div class="pkg-price">${Number(p.price || 0).toLocaleString("vi-VN")}đ</div>
-              <div class="pkg-stock">${ownerMode ? ("Còn " + getStockCount(p.id) + " key") : "🔒 Khóa"}</div>
+              <div class="pkg-stock">${userIsCtv ? ("Còn " + getStockCount(p.id) + " key") : "🔒 Khóa (Cần CTV)"}</div>
             </div>
           `;
         }).join("");
 
-    if (ownerMode && sel) {
+    if (isNakan() && sel) {
       const oldStock = sel.value;
       if (pkgs.length === 0) {
         sel.innerHTML = "<option value=''>-- Chưa có gói --</option>";
       } else {
         sel.innerHTML = pkgs.map((p) =>
-          `<option value="${escapeHtml(p.id)}">${p.forCtv ? "[ĐẶC QUYỀN] " : ""}${escapeHtml(p.name)} (${Number(p.price || 0).toLocaleString("vi-VN")}đ - còn ${getStockCount(p.id)})</option>`
+          `<option value="${escapeHtml(p.id)}">${p.forCtv ? "[CTV] " : ""}${escapeHtml(p.name)} (${Number(p.price || 0).toLocaleString("vi-VN")}đ - còn ${getStockCount(p.id)})</option>`
         ).join("");
         if (oldStock && pkgs.some((p) => p.id === oldStock)) sel.value = oldStock;
       }
@@ -886,8 +907,7 @@
     renderBxh();
     updateBuyTotal();
     renderMyKeys();
-    if (ownerMode) {
-      renderAdminUserList();
+    if (isNakan()) {
       renderAdminPkgList();
       renderStockKeys();
     }
@@ -904,7 +924,7 @@
       await db.ref("nakan_shop_v2/packages/" + id).set({ id, name, price, forCtv });
       document.getElementById("newPkgName").value = "";
       document.getElementById("newPkgPrice").value = "";
-      showBox("stockFeedback", 'Đã tạo gói "' + name + '"!', true);
+      showBox("stockFeedback", 'Đã tạo ' + (forCtv ? 'gói CTV "' : 'gói "') + name + '"!', true);
     } catch (e) {
       showBox("stockFeedback", "Lỗi tạo gói: " + formatFirebaseError(e), false);
     }
