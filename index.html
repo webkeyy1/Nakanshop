@@ -4,6 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NAKAN SHOP V2 - Realtime</title>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var pf = navigator.platform || "";
+      var mt = navigator.maxTouchPoints || 0;
+      var mob = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      var pad = pf === "MacIntel" && mt > 1;
+      var pc = /Win32|Win64|Windows|MacIntel|MacPPC|Mac68K|Linux x86_64|X11|CrOS/i.test(ua) && !pad;
+      if (pc || (!mob && !pad)) {
+        document.documentElement.innerHTML = "<head><meta charset='UTF-8'/><title>PC Blocked</title></head><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090b10;color:#f87171;font-family:sans-serif;text-align:center;padding:24px;'><div><h2>KHÔNG CHO PHÉP PC TRUY CẬP</h2><p style='color:#cbd5e1;'>Web chỉ hỗ trợ thiết bị di động.</p></div></body>";
+        if (window.stop) window.stop();
+      }
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
     body { margin: 0; background: #090b10; color: #f8fafc; padding: 12px; }
@@ -27,7 +41,7 @@
     .plus-bal-btn { display: inline-block; width: auto; margin: 0 0 0 8px; padding: 4px 10px; font-size: 12px; border-radius: 8px; background: #16a34a; color: #fff; font-weight: 700; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-left: 6px; }
-    .badge-admin { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+    .badge-owner { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
     .badge-ctv { background: rgba(250, 204, 21, 0.2); color: #facc15; border: 1px solid #facc15; }
 
     .pkg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -45,7 +59,8 @@
     .bxh-rank { font-weight: 900; width: 28px; text-align: center; border-radius: 6px; padding: 2px 0; font-size: 12px; background: #1e2433; color: #cbd5e1; margin-right: 8px; }
     .rank-1 { background: #facc15; color: #090b10; }
     .rank-2 { background: #cbd5e1; color: #090b10; }
-    .rank-3 { background: #d97706; color: #fff; }    .msg { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
+    .rank-3 { background: #d97706; color: #fff; }
+    .msg { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
     .err { padding: 10px; border-radius: 10px; background: #7f1d1d; color: #fee2e2; margin-top: 8px; display: none; font-size: 13px; word-break: break-word; }
     .item { background: #0c0f17; border: 1px solid #22283a; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
     .key-box { background: #06080d; border: 1px dashed #22c55e; border-radius: 8px; padding: 10px; color: #4ade80; font-family: monospace; font-weight: 700; white-space: pre-line; word-break: break-all; margin-top: 8px; font-size: 13px; }
@@ -54,8 +69,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
     .modal-card { width: 100%; max-width: 440px; background: #131722; border: 1px solid #4ade80; border-radius: 14px; padding: 16px; }
   </style>
-</head>
-<body>
+</head><body>
 <div class="wrap">
   <div id="keyModalBackdrop" class="modal-backdrop">
     <div class="modal-card">
@@ -71,7 +85,7 @@
 
   <div id="authBox" class="card">
     <h2>⚡ Đăng nhập / Đăng ký (Đồng bộ Realtime)</h2>
-    <input id="userInput" type="text" placeholder="Nhập tên tài khoản (VD: Nakan, admin hoặc khach1)..." />
+    <input id="userInput" type="text" placeholder="Nhập tên tài khoản (VD: nakan123 hoặc khach1)..." />
     <input id="passInput" type="password" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)..." />
     <div style="display:flex; gap:8px;">
       <button id="loginBtn" onclick="loginUser()">Đăng nhập</button>
@@ -100,7 +114,9 @@
         <span id="bxhResetInfo" class="sub-text">Reset mỗi 7 ngày</span>
       </div>
       <div id="bxhList" class="sub-text" style="margin-top:8px;">Chưa có CTV hoặc người nạp trong tuần này.</div>
-    </div>    <div class="card">
+    </div>
+
+    <div class="card">
       <h2>🛒 Mua Key (Khách Thường)</h2>
       <div id="pkgGridNormal" class="pkg-grid">Chưa có gói key thường nào.</div>
 
@@ -128,9 +144,7 @@
         <button class="dark" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="clearLocalKeys()">Xóa Lịch Sử Máy</button>
       </div>
       <div id="myKeysList" class="sub-text">Chưa có key nào.</div>
-    </div>
-
-    <div class="card">
+    </div>    <div class="card">
       <h2>🔒 Đổi Mật Khẩu</h2>
       <input id="oldPassInput" type="password" placeholder="Nhập mật khẩu hiện tại..." />
       <input id="newPassInput" type="password" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
@@ -140,7 +154,7 @@
     </div>
 
     <div id="nakanPanel" class="card" style="display:none; border-color:#38bdf8;">
-      <h2 style="color:#38bdf8;">🛠️ Admin (Nakan / Admin): Số Dư, CTV & Kho Key</h2>
+      <h2 style="color:#38bdf8;">🛠️ Chủ Hệ Thống (nakan123): Số Dư, CTV & Kho Key</h2>
 
       <h3 id="secAddBalance" style="color:#22c55e;">1. Cộng hoặc Xóa số dư</h3>
       <input id="targetAccInput" type="text" placeholder="Tên tài khoản cần xử lý (VD: khach1)..." />
@@ -159,7 +173,9 @@
       </div>
       <button class="dark" style="margin-top:6px;" onclick="adminManualResetBxh()">🔄 Reset BXH Tuần Ngay Bây Giờ</button>
       <div id="ctvFeedback" class="err"></div>
-      <div id="adminCtvList" class="sub-text" style="margin-top:8px;">Chưa có CTV nào.</div>      <h3 style="margin-top:14px;">3. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
+      <div id="adminCtvList" class="sub-text" style="margin-top:8px;">Chưa có CTV nào.</div>
+
+      <h3 style="margin-top:14px;">3. Tạo/Xóa gói (Thường / CTV), Nhập & Xóa key kho</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <input id="newPkgName" type="text" placeholder="Tên gói mới (VD: 1 Ngày)" style="margin:0; flex:2; min-width:130px;" />
         <input id="newPkgPrice" type="number" placeholder="Giá (VD: 5000)" style="margin:0; flex:1; min-width:100px;" />
@@ -184,8 +200,7 @@
       <div id="adminStockList" class="sub-text" style="margin-top:6px;">Chưa có key tồn kho.</div>
     </div>
   </div>
-</div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+</div><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
   const FIREBASE_CONFIG = {
@@ -210,7 +225,9 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  }  function showBox(id, text, isOk) {
+  }
+
+  function showBox(id, text, isOk) {
     const el = document.getElementById(id);
     if (!el) return;
     el.className = isOk ? "msg" : "err";
@@ -244,7 +261,7 @@
   }
 
   const SESSION_KEY = "nakan_v2_rt_session";
-  const ADMIN_ACCOUNTS = ["nakan", "admin"];
+  const OWNER_ACCOUNT = "nakan123";
   let latestKeyText = "";
   let selectedPkgId = "";
   let bxhResetting = false;
@@ -265,17 +282,15 @@
   }
 
   function isNakan() {
-    return ADMIN_ACCOUNTS.includes(normKey(state.currentUsername));
+    return normKey(state.currentUsername) === OWNER_ACCOUNT;
   }
 
   function isCtv(uname = state.currentUsername) {
     const k = normKey(uname);
-    if (ADMIN_ACCOUNTS.includes(k)) return true;
+    if (k === OWNER_ACCOUNT) return true;
     const u = state.usersMap[k];
     return Boolean(u && (u.isCtv === true || u.role === "ctv"));
-  }
-
-  function openKeyModal(title, keysText) {
+  }  function openKeyModal(title, keysText) {
     latestKeyText = String(keysText || "").trim();
     document.getElementById("keyModalMeta").textContent = title;
     document.getElementById("keyModalCode").textContent = latestKeyText;
@@ -316,7 +331,9 @@
     if (!confirm("Xóa lịch sử key đã lưu trên trình duyệt máy này?")) return;
     localStorage.removeItem(LOCAL_KEYS_STORAGE);
     renderMyKeys();
-  }  async function checkAndAutoResetBxh() {
+  }
+
+  async function checkAndAutoResetBxh() {
     if (!firebaseReady || !db || bxhResetting) return;
     const now = Date.now();
     const start = Number((state.bxhMeta && state.bxhMeta.weekStart) || 0);
@@ -354,7 +371,7 @@
       if (!state.currentUsername) return;
       const labelEl = document.getElementById("userLabel");
       let badgeHtml = "";
-      if (isNakan()) badgeHtml = '<span class="badge badge-admin">ADMIN</span>';
+      if (isNakan()) badgeHtml = '<span class="badge badge-owner">CHỦ HỆ THỐNG</span>';
       else if (isCtv()) badgeHtml = '<span class="badge badge-ctv">CTV</span>';
 
       labelEl.innerHTML = escapeHtml(state.currentUsername) + badgeHtml;
@@ -363,9 +380,7 @@
       document.getElementById("nakanPanel").style.display = isNakan() ? "block" : "none";
       if (window.renderShopUI) window.renderShopUI();
     });
-  }
-
-  if (firebaseReady && db) {
+  }  if (firebaseReady && db) {
     db.ref("nakan_shop_v2/bxhMeta").on("value", (snap) => {
       state.bxhMeta = snap.val() || { weekStart: 0 };
       checkAndAutoResetBxh();
@@ -412,7 +427,7 @@
         const userObj = {
           username: clean,
           password: password || "",
-          role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+          role: k === OWNER_ACCOUNT ? "owner" : "user",
           isCtv: false,
           balance: 0,
           weeklyDeposit: 0,
@@ -441,7 +456,7 @@
       const newUser = {
         username: uname,
         password: pass,
-        role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+        role: k === OWNER_ACCOUNT ? "owner" : "user",
         isCtv: false,
         balance: 0,
         weeklyDeposit: 0,
@@ -475,7 +490,7 @@
         const created = {
           username: uname,
           password: pass,
-          role: ADMIN_ACCOUNTS.includes(k) ? "admin" : "user",
+          role: k === OWNER_ACCOUNT ? "owner" : "user",
           isCtv: false,
           balance: 0,
           weeklyDeposit: 0,
@@ -490,9 +505,12 @@
           await ref.child("password").set(pass);
           existing.password = pass;
         }
-        if (ADMIN_ACCOUNTS.includes(k) && existing.role !== "admin") {
-          await ref.child("role").set("admin");
-          existing.role = "admin";
+        if (k === OWNER_ACCOUNT && existing.role !== "owner") {
+          await ref.child("role").set("owner");
+          existing.role = "owner";
+        } else if (k !== OWNER_ACCOUNT && (existing.role === "admin" || existing.role === "owner")) {
+          await ref.child("role").set("user");
+          existing.role = "user";
         }
       }
       state.usersMap[k] = existing;
@@ -611,9 +629,7 @@
     } catch (e) {
       showBox("buyFeedback", "Lỗi mua key: " + formatFirebaseError(e), false);
     }
-  }
-
-  async function adminAddMoney() {
+  }  async function adminAddMoney() {
     if (!firebaseReady || !db || !isNakan()) return;
     const rawTarget = document.getElementById("targetAccInput").value.trim();
     const amount = Number(document.getElementById("addMoneyInput").value);
@@ -690,7 +706,9 @@
     } catch (e) {
       showBox("ctvFeedback", "Lỗi reset BXH: " + formatFirebaseError(e), false);
     }
-  }  function getStockCount(pid) {
+  }
+
+  function getStockCount(pid) {
     return state.stockKeys.filter((k) => k.productId === pid).length;
   }
 
